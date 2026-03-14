@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Solver Digital Twin</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0c10;
+            --glass-bg: rgba(20, 25, 35, 0.7);
+            --neon-blue: #00d2ff;
+            --neon-green: #39ff14;
+            --neon-red: #ff3131;
+            --grid-bg: #151921;
+            --cell-wall: #4a5568;
+            --cell-path: #39ff14;
+            --cell-start: #00d2ff;
+            --cell-target: #f56565;
+            --text-main: #e2e8f0;
+            --accent: #6366f1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at top right, #1a1c2e, #0a0c10);
+        }
+
+        .container {
+            position: relative;
+            display: flex;
+            gap: 40px;
+            padding: 40px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                inset 0 1px 1px rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- Monitoring Screen --- */
+        .vga-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .screen-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--accent);
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .vga-screen {
+            width: 512px;
+            height: 512px;
+            background: var(--grid-bg);
+            border: 10px solid #2d3748;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            grid-template-rows: repeat(16, 1fr);
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 0, 0, 0.5);
+            position: relative;
+            cursor: crosshair;
+        }
+
+        .cell {
+            border: 0.1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .cell.wall {
+            background-color: var(--cell-wall);
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .cell.start {
+            background-color: var(--cell-start);
+            box-shadow: 0 0 15px var(--neon-blue);
+            z-index: 2;
+        }
+
+        .cell.target {
+            background-color: var(--cell-target);
+            box-shadow: 0 0 15px var(--neon-red);
+            z-index: 2;
+        }
+
+        .cell.path {
+            background-color: var(--cell-path);
+            box-shadow: 0 0 10px var(--neon-green);
+            animation: pulse-path 1.5s infinite;
+        }
+
+        .cell.cursor {
+            outline: 2px solid white;
+            outline-offset: -2px;
+            animation: blink-cursor 0.5s infinite alternate;
+            z-index: 3;
+        }
+
+        @keyframes pulse-path {
+            0% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.6;
+            }
+        }
+
+        @keyframes blink-cursor {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0.3;
+            }
+        }
+
+        /* --- Control Panel --- */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 320px;
+        }
+
+        .display-section {
+            background: #000;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid #2d3748;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: inset 0 0 15px rgba(57, 255, 20, 0.1);
+        }
+
+        .label {
+            font-size: 0.7rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .seven-segment {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            color: var(--neon-green);
+            text-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+            background: rgba(0, 20, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(57, 255, 20, 0.2);
+        }
+
+        .state-desc {
+            font-size: 0.85rem;
+            color: #a0aec0;
+            line-height: 1.4;
+            min-height: 3em;
+        }
+
+        .buttons-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .hw-btn {
+            background: linear-gradient(145deg, #2d3748, #1a202c);
+            border: none;
+            padding: 18px;
+            border-radius: 15px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.3), -2px -2px 5px rgba(255, 255, 255, 0.05);
+        }
+
+        .hw-btn:active {
+            transform: scale(0.96);
+            box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .hw-btn.confirm {
+            background: linear-gradient(145deg, var(--accent), #4f46e5);
+            margin-top: 10px;
+        }
+
+        .hw-btn span {
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+
+        .key-hint {
+            font-size: 0.6rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+
+        .legend {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.75rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #718096;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        /* --- Animations --- */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container fade-in">
+        <!-- Screen View -->
+        <div class="vga-panel">
+            <div class="screen-header">
+                <h1 style="font-family: 'Orbitron'; font-size: 1.2rem; letter-spacing: 2px;">MAZE MONITOR <span
+                        style="font-size: 0.6rem; vertical-align: middle; opacity: 0.5;">V1.0</span></h1>
+                <div id="status-badge" class="status-badge">SYSTEM STANDBY</div>
+            </div>
+
+            <div id="vga-screen" class="vga-screen">
+                <!-- 256 cells generated by JS -->
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="dot wall" style="background: var(--cell-wall)"></div> Wall (SW1)
+                </div>
+                <div class="legend-item">
+                    <div class="dot path" style="background: var(--cell-path)"></div> Path
+                </div>
+                <div class="legend-item">
+                    <div class="dot start" style="background: var(--cell-start)"></div> Start (S)
+                </div>
+                <div class="legend-item">
+                    <div class="dot target" style="background: var(--cell-target)"></div> Target (T)
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls View -->
+        <div class="controls">
+            <div class="display-section">
+                <div>
+                    <div class="label">Current Value</div>
+                    <div id="seg-value" class="seven-segment">--</div>
+                </div>
+                <div>
+                    <div class="label">FSM State</div>
+                    <div id="state-id" style="font-family: 'JetBrains Mono'; color: var(--accent); font-weight: bold;">
+                        [0] S_IDLE</div>
+                    <div id="state-desc" class="state-desc">Waiting for system start. Press Confirm to begin
+                        configuration.</div>
+                </div>
+            </div>
+
+            <div class="buttons-section">
+                <button class="hw-btn" onclick="handleInput('DEC')">Decrement <kbd class="key-hint">A / ←</kbd></button>
+                <button class="hw-btn" onclick="handleInput('INC')">Increment <kbd class="key-hint">D / →</kbd></button>
+                <button class="hw-btn confirm" onclick="handleInput('CONFIRM')">Confirm Action <kbd
+                        class="key-hint">Enter / Space</kbd></button>
+            </div>
+
+            <div style="font-size: 0.65rem; text-align: center; color: #4a5568; margin-top: 20px;">
+                FPGA LEE CORE SIMULATOR<br>
+                EMULATING 27MHZ CLOCK CYCLE
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Constant Definitions (from Verilog) ---
+        const STATES = {
+            0: { name: 'S_IDLE', desc: 'System ready. Press confirm to start.' },
+            1: { name: 'S_INPUT_ROWS', desc: 'Select maze rows (1-16).' },
+            2: { name: 'S_INPUT_COLS', desc: 'Select maze columns (1-16).' },
+            3: { name: 'S_EDIT_MAZE', desc: 'Editor: Cursor move (Inc/Dec), Toggle Wall (Confirm hold/double), Next step: confirm all.' },
+            4: { name: 'S_INPUT_START_R', desc: 'Set Start Row position.' },
+            5: { name: 'S_INPUT_START_C', desc: 'Set Start Column position.' },
+            6: { name: 'S_INPUT_TARGET_R', desc: 'Set Target Row position.' },
+            7: { name: 'S_INPUT_TARGET_C', desc: 'Set Target Column position.' },
+            8: { name: 'S_BFS_INIT', desc: 'Hardware core initializing Lee expansion map...' },
+            9: { name: 'S_BFS_RUN', desc: 'Breadth-First Search expanding wavefront...' },
+            10: { name: 'S_PATH_RECON', desc: 'Backtracking from target to find shortest path...' },
+            11: { name: 'S_DISPLAY_PATH', desc: 'Solution Found! Displaying shortest path.' },
+            12: { name: 'S_NO_PATH', desc: 'Analysis failed: Target unreachable.' }
+        };
+
+        // --- State Variables ---
+        let state = 0;
+        let numRows = 4;
+        let numCols = 4;
+        let currentValue = 0;
+        let cursor = { r: 0, c: 0 };
+        let start = { r: 0, c: 0 };
+        let target = { r: 0, c: 0 };
+        let maze = Array(16).fill().map(() => Array(16).fill(0));
+        let dist = Array(16).fill().map(() => Array(16).fill(255));
+        let path = Array(16).fill().map(() => Array(16).fill(0));
+
+        // --- UI Update Functions ---
+        const screen = document.getElementById('vga-screen');
+        const segValue = document.getElementById('seg-value');
+        const stateIdDisp = document.getElementById('state-id');
+        const stateDescDisp = document.getElementById('state-desc');
+        const badge = document.getElementById('status-badge');
+
+        function initScreen() {
+            screen.innerHTML = '';
+            for (let r = 0; r < 16; r++) {
+                for (let c = 0; c < 16; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${r}-${c}`;
+                    // Interactive maze editing by clicking is disabled to match hardware (no mouse)
+                    cell.onclick = () => {
+                        /*
+                        if (state === 3) {
+                            cursor = { r, c };
+                            toggleWall();
+                            updateUI();
+                        }
+                        */
+                    };
+                    screen.appendChild(cell);
+                }
+            }
+        }
+
+        function updateUI() {
+            // Update Displays
+            segValue.innerText = currentValue.toString().padStart(2, '0');
+            stateIdDisp.innerText = `[${state}] ${STATES[state].name}`;
+            stateDescDisp.innerText = STATES[state].desc;
+            badge.innerText = state >= 8 && state <= 10 ? 'PROCESSING...' : 'OK';
+            badge.style.borderColor = state === 11 ? '#39ff14' : (state === 12 ? '#ff3131' : '#6366f1');
+
+            // Update Grid
+            for (let r = 0; r < 16; r++) {
+                for (let c = 0; c < 16; c++) {
+                    const cell = document.getElementById(`cell-${r}-${c}`);
+                    cell.className = 'cell';
+
+                    // Dim non-active areas
+                    if (r >= numRows || c >= numCols) {
+                        cell.style.opacity = '0.1';
+                    } else {
+                        cell.style.opacity = '1';
+                    }
+
+                    if (maze[r][c]) cell.classList.add('wall');
+                    if (path[r][c]) cell.classList.add('path');
+                    if (start.r === r && start.c === c) cell.classList.add('start');
+                    if (target.r === r && target.c === c) cell.classList.add('target');
+                    if (state === 3 && cursor.r === r && cursor.c === c) cell.classList.add('cursor');
+                }
+            }
+        }
+
+        // --- Logic Functions ---
+        function toggleWall() {
+            maze[cursor.r][cursor.c] = maze[cursor.r][cursor.c] ? 0 : 1;
+        }
+
+        async function runBFS() {
+            state = 8; updateUI(); // BFS_INIT
+            await new Promise(r => setTimeout(r, 400));
+
+            state = 9; updateUI(); // BFS_RUN
+            dist = Array(16).fill().map(() => Array(16).fill(255));
+            dist[start.r][start.c] = 0;
+
+            let queue = [{ r: start.r, c: start.c }];
+            let found = false;
+
+            while (queue.length > 0) {
+                let cur = queue.shift();
+                if (cur.r === target.r && cur.c === target.c) {
+                    found = true;
+                    break;
+                }
+
+                const dirs = [[-1, 0], [1, 0], [0, 1], [0, -1]];
+                for (let [dr, dc] of dirs) {
+                    let nr = cur.r + dr, nc = cur.c + dc;
+                    if (nr >= 0 && nr < numRows && nc >= 0 && nc < numCols && maze[nr][nc] === 0 && dist[nr][nc] === 255) {
+                        dist[nr][nc] = dist[cur.r][cur.c] + 1;
+                        queue.push({ r: nr, c: nc });
+                    }
+                }
+                // Animate expansion
+                if (queue.length % 4 === 0) {
+                    // Visualize progress using path array temporarily? No, just delay
+                    await new Promise(r => setTimeout(r, 20));
+                }
+            }
+
+            if (found) {
+                state = 10; updateUI(); // RECON
+                await new Promise(r => setTimeout(r, 600));
+
+                path = Array(16).fill().map(() => Array(16).fill(0));
+                let cur = { r: target.r, c: target.c };
+                path[cur.r][cur.c] = 1;
+
+                while (cur.r !== start.r || cur.c !== start.c) {
+                    const dirs = [[-1, 0], [1, 0], [0, 1], [0, -1]];
+                    for (let [dr, dc] of dirs) {
+                        let nr = cur.r + dr, nc = cur.c + dc;
+                        if (nr >= 0 && nr < numRows && nc >= 0 && nc < numCols && dist[nr][nc] === dist[cur.r][cur.c] - 1) {
+                            cur = { r: nr, c: nc };
+                            path[cur.r][cur.c] = 1;
+                            break;
+                        }
+                    }
+                    await new Promise(r => setTimeout(r, 50));
+                    updateUI();
+                }
+                state = 11; // DISPLAY_PATH
+            } else {
+                state = 12; // NO_PATH
+            }
+            updateUI();
+        }
+
+        function handleInput(type) {
+            if (state === 11 || state === 12) {
+                if (type === 'CONFIRM') {
+                    state = 0;
+                    path = Array(16).fill().map(() => Array(16).fill(0));
+                    updateUI();
+                }
+                return;
+            }
+
+            switch (type) {
+                case 'INC':
+                    if (state === 3) { // EDITING: Set cell to Wall (SW1)
+                        maze[cursor.r][cursor.c] = 1;
+                    } else {
+                        currentValue = Math.min(15, currentValue + 1);
+                    }
+                    break;
+                case 'DEC':
+                    if (state === 3) { // EDITING: Set cell to Open (SW0)
+                        maze[cursor.r][cursor.c] = 0;
+                    } else {
+                        currentValue = Math.max(0, currentValue - 1);
+                    }
+                    break;
+                case 'CONFIRM':
+                    switch (state) {
+                        case 0: state = 1; currentValue = 4; break;
+                        case 1: numRows = currentValue; state = 2; currentValue = 4; break;
+                        case 2: numCols = currentValue; state = 3; cursor = { r: 0, c: 0 }; break;
+                        case 3: 
+                            // Advance to next cell in row-major order (SW2/Enter)
+                            cursor.c++;
+                            if (cursor.c >= numCols) {
+                                cursor.c = 0;
+                                cursor.r++;
+                            }
+                            if (cursor.r >= numRows) {
+                                state = 4;
+                                currentValue = 0;
+                                cursor = { r: -1, c: -1 }; // Hide cursor after finishing
+                            }
+                            break;
+                        case 4: start.r = currentValue; state = 5; currentValue = 0; break;
+                        case 5: start.c = currentValue; state = 6; currentValue = 0; break;
+                        case 6: target.r = currentValue; state = 7; currentValue = 0; break;
+                        case 7: target.c = currentValue; runBFS(); break;
+                    }
+                    break;
+            }
+            updateUI();
+        }
+
+        // Keyboard support
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') handleInput('INC');
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') handleInput('DEC');
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleInput('CONFIRM'); }
+            if (e.key === 'w' || e.key === 'W') toggleWall(); updateUI();
+        });
+
+        // Start
+        initScreen();
+        updateUI();
+
+    </script>
+</body>
+
+</html>

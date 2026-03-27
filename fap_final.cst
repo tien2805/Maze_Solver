@@ -1,0 +1,63 @@
+//Copyright (C)2014-2025 Gowin Semiconductor Corporation.
+//All rights reserved.
+//File Title: Physical Constraints file
+//Part Number: GW5A-LV25UG324C2/I1
+//Device: GW5A-25A
+//Board: Xiaomeige ACG525
+
+// -----------------------------------------------------------------------
+// System Clock (50 MHz oscillator)
+// -----------------------------------------------------------------------
+IO_LOC "clk" T9;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
+
+// -----------------------------------------------------------------------
+// Keys (active-high buttons)
+// Board has 3 keys: KEY0, KEY1, KEY2
+// KEY0 = sw0 (decrement), KEY1 = sw1 (increment), KEY2 = sw2 (confirm)
+// Reset is derived internally from PLL lock (no dedicated reset button)
+// -----------------------------------------------------------------------
+IO_LOC "sw0" B16;
+IO_PORT "sw0" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
+
+IO_LOC "sw1" A15;
+IO_PORT "sw1" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
+
+IO_LOC "sw2" C15;
+IO_PORT "sw2" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
+
+// -----------------------------------------------------------------------
+// HDMI TX — TMDS Data Channel 0 (Blue + Sync)
+// -----------------------------------------------------------------------
+IO_LOC "tmds_data_p[0]" R7;
+IO_PORT "tmds_data_p[0]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+IO_LOC "tmds_data_n[0]" T7;
+IO_PORT "tmds_data_n[0]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+// -----------------------------------------------------------------------
+// HDMI TX — TMDS Data Channel 1 (Green)
+// -----------------------------------------------------------------------
+IO_LOC "tmds_data_p[1]" T6;
+IO_PORT "tmds_data_p[1]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+IO_LOC "tmds_data_n[1]" V6;
+IO_PORT "tmds_data_n[1]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+// -----------------------------------------------------------------------
+// HDMI TX — TMDS Data Channel 2 (Red)
+// -----------------------------------------------------------------------
+IO_LOC "tmds_data_p[2]" R5;
+IO_PORT "tmds_data_p[2]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+IO_LOC "tmds_data_n[2]" T5;
+IO_PORT "tmds_data_n[2]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+// -----------------------------------------------------------------------
+// HDMI TX — TMDS Clock
+// -----------------------------------------------------------------------
+IO_LOC "tmds_clk_p" M10;
+IO_PORT "tmds_clk_p" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+IO_LOC "tmds_clk_n" N9;
+IO_PORT "tmds_clk_n" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;

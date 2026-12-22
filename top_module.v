@@ -19,7 +19,8 @@ module top_module (
     output wire        vga_vsync,
     output wire [3:0]  vga_r,
     output wire [3:0]  vga_g,
-    output wire [3:0]  vga_b
+    output wire [3:0]  vga_b,
+    output wire        vga_de      // high during active video (for hdmi_out)
 );
 
     // =======================================================================
@@ -301,7 +302,8 @@ module top_module (
         .vga_vsync    (vga_vsync),
         .vga_r        (vga_r),
         .vga_g        (vga_g),
-        .vga_b        (vga_b)
+        .vga_b        (vga_b),
+        .vga_de       (vga_de)
     );
 
 endmodule

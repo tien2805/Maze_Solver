@@ -12,7 +12,7 @@ IO_LOC "clk" T9;
 IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
 
 // -----------------------------------------------------------------------
-// Keys (active-high buttons)
+// Keys (read 0 while pressed; top_hdmi.v inverts them)
 // Board has 3 keys: KEY0, KEY1, KEY2
 // KEY0 = sw0 (decrement), KEY1 = sw1 (increment), KEY2 = sw2 (confirm)
 // Reset is derived internally from PLL lock (no dedicated reset button)

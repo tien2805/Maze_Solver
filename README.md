@@ -26,7 +26,7 @@ A maze solver in Verilog. You draw a maze with three buttons, the hardware finds
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     btn([SW0, SW1, SW2]) --> db["button_debounce (x3)"]
     db --> fsm[fsm_controller]
     db --> vs[value_selector]

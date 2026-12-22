@@ -9,6 +9,7 @@
 //                S . # . .
 //                # . # . #
 //                . . . . T
+//              It is the second maze entered, after a 4 x 4 one.
 //              Only shortest path: (0,1) (1,1) (2,1) (2,2) (2,3)
 //
 // NOTE: Simulation only. The debounce and blink counters are shortened.
@@ -229,6 +230,13 @@ module tb_top_hdmi;
         #20000;
         if (dut.rst !== 0)              fail("reset after PLL lock", dut.rst, 0);
         if (dut.u_core.fsm_state !== 0) fail("state with keys idle", dut.u_core.fsm_state, 0);
+
+        // A first maze (4 x 4, all open), so the one checked is not the first
+        for (i = 0; i < 3 + 16 + 4; i = i + 1) press(2);
+        #20000;
+        if (dut.u_core.fsm_state !== 11)
+            fail("state after the first maze", dut.u_core.fsm_state, 11);
+        press(2);
 
         press(2);                                   // begin
         press(0); press(2);                         // rows: 4 - 1 = 3

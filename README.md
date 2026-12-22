@@ -6,7 +6,7 @@ A maze solver in Verilog. You draw a maze with three buttons, the hardware finds
 
 ![Drawing a 12 by 12 maze in the browser simulator and solving it](docs/simulator.gif)
 
-**Status:** both testbenches pass in Icarus Verilog. The design has run on a Xiaomeige ACG525 board (Gowin GW5A-25A), but there are no photos of that run, and the board top level used for it is not in this repository. `top_hdmi.v` is a rewrite that has **only been simulated, not tested on the board**.
+**Status:** all testbenches pass in Icarus Verilog. The design has run on a Xiaomeige ACG525 board (Gowin GW5A-25A), but there are no photos of that run, and the board top level used for it is not in this repository. `top_hdmi.v` is a rewrite that has **only been simulated, not tested on the board**.
 
 ## How it works
 
@@ -44,7 +44,7 @@ The "done" signals that return from the editor, the search and the path module t
 | `button_debounce.v`, `value_selector.v`, `clock_divider.v` | Button and value input, blink clock |
 | `fap_final.cst` | Pin locations for `top_hdmi.v` on the ACG525 |
 | `tb_top_module.v` | Testbench for the solver |
-| `sim/` | Testbench for the HDMI build, and simulation models of the Gowin parts |
+| `sim/` | Testbenches for many mazes in a row and for the HDMI build, and simulation models of the Gowin parts |
 | `index.html` | Browser simulator |
 
 ## Run the testbenches
@@ -59,12 +59,16 @@ cd Maze_Solver
 iverilog -g2005 -s tb_top_module -o maze.vvp *.v
 vvp -n maze.vvp
 
+# Solver: 60 random mazes in a row, checked against a reference search
+iverilog -g2005 -s tb_many_mazes -o many.vvp *.v sim/*.v
+vvp -n many.vvp
+
 # HDMI build: takes a few minutes
 iverilog -g2005 -s tb_top_hdmi -o hdmi.vvp *.v sim/*.v
 vvp -n hdmi.vvp
 ```
 
-The first should end with `TEST PASSED: Shortest path found!` and the second with `TEST PASSED: 4 HDMI frames checked`.
+Each one should end with a line that starts with `TEST PASSED`.
 
 The HDMI testbench presses the keys as the board does, solves a 3 × 5 maze, then decodes the picture from the HDMI pins alone and checks the timing and every pixel. This is the picture it recovers:
 
@@ -83,7 +87,5 @@ The keys on this board read 0 while pressed, so `top_hdmi.v` inverts them. Set `
 ## Limitations
 
 - `top_hdmi.v` has not been tested on the board. The simulation uses simplified models of the PLL and the output serializers.
-- **Only the first maze after power-up is solved correctly.** The "done" flags of the editor, the search and the path module stay set from the previous run, so from the second maze on, the editor is skipped or the path is wrong. Power-cycle the board between mazes.
 - Use 1 to 15 rows and columns. The buttons also allow 0 and 16, but both are stored as 0 and do not work.
-- The testbenches cover one maze each. Larger grids and the "no path" case have no automated test.
 - The browser simulator reproduces the behaviour, not the clock-level timing.

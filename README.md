@@ -1,50 +1,58 @@
-# FPGA Maze Solver with Lee's Algorithm
+# FPGA Maze Solver
 
-## Overview
-This project is a hardware-accelerated maze solver designed for the **Xiaomeige ACG525 (Gowin FPGA)** development board, written entirely in Verilog. It employs a Finite State Machine (FSM) to handle user inputs for configuring a given maze (up to 16x16), finding the shortest path using **Lee's Algorithm (Breadth-First Search)**, and visualizing the entire process and final path via a **VGA Display output**.
+A maze solver in Verilog. You draw a maze with three buttons, the hardware finds the shortest path with a breadth-first search (Lee's algorithm), and the result is drawn on a 640 × 480 display.
 
-Additionally, this repository includes a **Web Simulator Digital Twin** (`index.html`) that emulates the exact behavior, UI, and logic flow of the FPGA in a standalone web browser environment.
+**[Try the browser simulator](https://maze-solver-steel.vercel.app)**. It is a JavaScript version of the same state machine, so no FPGA is needed.
 
-## Features
-- **Configurable Dimensions:** Support for arbitrary maze sizes up to a 16x16 grid.
-- **Interactive Maze Editor:** Input walls and paths manually cell-by-cell using the onboard tactical switches.
-- **Custom Endpoints:** Define the `Start` and `Target` coordinates dynamically before execution.
-- **Hardware Acceleration:** Heavily parallelized implementation of Lee's Algorithm (BFS) for near-instantaneous path exploration.
-- **Path Reconstruction:** Hardware backtrack logic traversing distance gradients to compile the exact shortest routed path.
-- **VGA Output:** Direct visual feedback rendering the maze structure, cursor position, endpoints, and the solved routing.
-- **Digital Twin Simulator:** Test out the solver pipeline logic virtually before flashing bitstreams mapping via HTML/JS.
+![Browser simulator showing the shortest path through a 12 by 12 maze](docs/simulator.jpg)
 
-## Project Architecture
-- `top_module.v`: Top-level integration file tying together debouncers, FSM, memory, pathfinder, and VGA module.
-- `fsm_controller.v`: Core 13-state Finite State Machine governing the setup, edit, execution, and display lifecycle.
-- `lee_pathfinder.v`: The hardware algorithmic core running the Breadth-First Search expansion logic.
-- `path_reconstructor.v`: Backtraces the BFS distance map from the target to the start point to resolve the final path.
-- `maze_memory.v`: Handles the storage of the 16x16 coordinate grid and status flags.
-- `maze_editor.v`: Manager logic for toggling states (wall vs. open space) during the editing phase.
-- `vga_controller.v`: Drives horizontal/vertical sync and RGB channels mapping RAM data to screen pixels.
-- `value_selector.v`: Modular component for adjusting numerical inputs (sizes, coordinate points).
-- `button_debounce.v`: Ensures clean signal transitions from the physical switches `SW0`, `SW1`, and `SW2`.
-- `fap_final.cst`: The hardware pin constraints file specifically targeting the ACG525 Gowin FPGA.
-- `index.html`: A graphical web simulator showcasing the state logic.
+**Status:** the testbench passes in Icarus Verilog, and the design has run on a Xiaomeige ACG525 board (Gowin GW5A-25A). There are no photos of the board run.
 
-## Usage & State Flow
-The FPGA uses three tactical switches for navigation and configuration:
-- **`SW0`**: Decrement value / Set cell to Open Space
-- **`SW1`**: Increment value / Set cell to Wall
-- **`SW2`**: Confirm value / Next step
+## How it works
 
-### Execution Sequence
-1. **Idle**: Awaiting user start signal (Press `SW2`).
-2. **Dimension Setup**: Input the `Rows` and `Columns` for the grid map using `SW0`/`SW1`.
-3. **Maze Editor**: Visually edit the maze layout. For each cell, use `SW0` (Open) or `SW1` (Wall), followed by `SW2` to move to the next coordinate.
-4. **Coordinate Mapping**: Select the `Start Row`, `Start Column`, `Target Row`, and `Target Column`.
-5. **Pathfinding & Reco...**: The FPGA initiates the hardware BFS algorithms silently.
-6. **Results Display**: The VGA outputs the shortest computed path in real-time, or signals a failure if no path exists. Press `SW2` to reset safely.
+1. Set the number of rows and columns.
+2. Mark each cell as open or wall.
+3. Set the start and target cells.
+4. The search spreads out from the start and stores each cell's distance.
+5. When it reaches the target, a second state machine walks the distances back to the start and marks the path.
+6. The display shows the path, or reports that there is none.
 
-## Simulator Usage
-If you do not have an FPGA available, simply open the `index.html` file in any modern internet browser. You can use the on-screen display software buttons or keyboard keys (`A`/`D` to Increment/Decrement, `Enter` to Confirm) to run through the entire state machine logic precisely as it would operate via Verilog.
+| Button | Browser key | Action |
+|---|---|---|
+| `SW0` | `A` | Decrease the value, or mark the cell as open |
+| `SW1` | `D` | Increase the value, or mark the cell as a wall |
+| `SW2` | `Enter` | Confirm and continue |
 
-## Development Requirements
-- **Hardware**: Xiaomeige ACG525 (Gowin FPGA) or adaptable constraints for alternatives.
-- **Display**: Any standard VGA (or HDMI via TMDS implementations) compatible monitor.
-- **Toolchain**: Gowin EDA for project synthesis, simulation, place and route, and bitstream generation.
+## Modules
+
+| File | Role |
+|---|---|
+| `top_module.v` | Connects the modules below, with VGA output |
+| `fsm_controller.v` | 13-state controller for setup, editing, solving and display |
+| `lee_pathfinder.v` | Breadth-first search with a 256-entry queue and a distance map |
+| `path_reconstructor.v` | Traces the shortest path back from the target |
+| `maze_memory.v`, `maze_editor.v` | 16 × 16 cell storage and the cell-by-cell editor |
+| `vga_controller.v` | 640 × 480 timing and drawing |
+| `hdmi_out.v`, `tmds_encoder.v` | HDMI output for the Gowin board |
+| `button_debounce.v`, `value_selector.v`, `clock_divider.v` | Button and value input, blink clock |
+| `tb_top_module.v` | Testbench |
+| `index.html` | Browser simulator |
+
+## Run the testbench
+
+You need [Icarus Verilog](https://steveicarus.github.io/iverilog/).
+
+```bash
+git clone https://github.com/tien2805/Maze_Solver.git
+cd Maze_Solver
+iverilog -g2005 -s tb_top_module -o maze.vvp *.v
+vvp -n maze.vvp
+```
+
+It enters a 4 × 4 maze through the buttons, solves it, and should end with `TEST PASSED: Shortest path found!`. Use `-g2005`, because the signal name `dist` is a reserved word in SystemVerilog.
+
+## Limitations
+
+- The testbench covers one 4 × 4 maze. Larger grids and the "no path" case have no automated test.
+- The pin file `fap_final.cst` is for the HDMI build with a 50 MHz clock, while `top_module.v` has VGA outputs and expects 27 MHz. The board wrapper that connects the clock PLL and `hdmi_out.v` is not in this repository, so you need to add one before building for the ACG525.
+- The browser simulator reproduces the behaviour, not the clock-level timing.

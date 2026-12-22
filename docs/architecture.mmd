@@ -1,0 +1,16 @@
+flowchart TB
+    btn([SW0, SW1, SW2]) --> db["button_debounce (x3)"]
+    db --> fsm[fsm_controller]
+    db --> vs[value_selector]
+    db --> ed[maze_editor]
+    vs -- value --> fsm
+    fsm -- enable --> ed
+    ed -- cells --> mem[(maze_memory)]
+    fsm -- start --> bfs[lee_pathfinder]
+    mem --> bfs
+    bfs -- distances --> rec[path_reconstructor]
+    fsm -- start --> rec
+    mem --> vga[vga_controller]
+    rec -- path --> vga
+    fsm -- state --> vga
+    vga --> out([VGA out])

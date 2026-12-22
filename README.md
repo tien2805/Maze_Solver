@@ -25,24 +25,7 @@ A maze solver in Verilog. You draw a maze with three buttons, the hardware finds
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    btn([SW0, SW1, SW2]) --> db["button_debounce (x3)"]
-    db --> fsm[fsm_controller]
-    db --> vs[value_selector]
-    db --> ed[maze_editor]
-    vs -- value --> fsm
-    fsm -- enable --> ed
-    ed -- cells --> mem[(maze_memory)]
-    fsm -- start --> bfs[lee_pathfinder]
-    mem --> bfs
-    bfs -- distances --> rec[path_reconstructor]
-    fsm -- start --> rec
-    mem --> vga[vga_controller]
-    rec -- path --> vga
-    fsm -- state --> vga
-    vga --> out([VGA out])
-```
+<img src="docs/architecture.png" width="420" alt="Block diagram: buttons, debounce, controller, maze editor and memory, breadth-first search, path reconstruction, VGA output">
 
 The "done" signals that return from the editor, the search and the path module to `fsm_controller` are left out. `hdmi_out` is not connected in `top_module.v` (see [Limitations](#limitations)).
 

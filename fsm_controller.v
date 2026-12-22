@@ -66,6 +66,9 @@ module fsm_controller (
 
     // -----------------------------------------------------------------------
     // Main FSM
+    //
+    // The 'done' inputs stay high from the previous maze until the module
+    // sees its start pulse, so they are ignored while that pulse is high.
     // -----------------------------------------------------------------------
     always @(posedge clk or posedge rst) begin
         if (rst) begin
@@ -145,7 +148,7 @@ module fsm_controller (
                 // ---------------------------------------------------------
                 S_EDIT_MAZE: begin
                     me_enable <= 1'b1;
-                    if (maze_edit_done) begin
+                    if (maze_edit_done && !me_start) begin
                         state          <= S_INPUT_START_ROW;
                         vs_load        <= 1'b1;
                         vs_default_val <= 5'd0;
@@ -218,7 +221,7 @@ module fsm_controller (
                 // PATHFIND_RUN: wait for BFS completion
                 // ---------------------------------------------------------
                 S_PATHFIND_RUN: begin
-                    if (bfs_done) begin
+                    if (bfs_done && !bfs_start) begin
                         if (bfs_found) begin
                             state    <= S_PATH_RECONSTRUCT;
                             pr_start <= 1'b1;
@@ -232,7 +235,7 @@ module fsm_controller (
                 // PATH_RECONSTRUCT: wait for reconstruction
                 // ---------------------------------------------------------
                 S_PATH_RECONSTRUCT: begin
-                    if (path_recon_done) begin
+                    if (path_recon_done && !pr_start) begin
                         state <= S_DISPLAY_PATH;
                     end
                 end

@@ -19,7 +19,8 @@ module top_module (
     output wire        vga_vsync,
     output wire [3:0]  vga_r,
     output wire [3:0]  vga_g,
-    output wire [3:0]  vga_b
+    output wire [3:0]  vga_b,
+    output wire        vga_de      // high during active video (for hdmi_out)
 );
 
     // =======================================================================
@@ -289,7 +290,7 @@ module top_module (
         .maze_row14   (maze_r14),
         .maze_row15   (maze_r15),
         .path_rd_row  (vga_path_rd_row),
-        .path_rd_data (pr_path_rd_data),
+        .path_rd_data (fsm_state == 4'd11 ? pr_path_rd_data : 16'd0),  // S_DISPLAY_PATH only
         .start_row    (fsm_start_row),
         .start_col    (fsm_start_col),
         .target_row   (fsm_target_row),
@@ -301,7 +302,8 @@ module top_module (
         .vga_vsync    (vga_vsync),
         .vga_r        (vga_r),
         .vga_g        (vga_g),
-        .vga_b        (vga_b)
+        .vga_b        (vga_b),
+        .vga_de       (vga_de)
     );
 
 endmodule

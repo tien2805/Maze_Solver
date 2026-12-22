@@ -164,8 +164,8 @@ module lee_pathfinder (
                     queue_c[0]  <= start_col;
                     q_head      <= 9'd0;
                     q_tail      <= 9'd1;
-                    // Mark start visited
-                    visited[start_row] <= visited[start_row] | (16'd1 << start_col);
+                    // Mark start visited (and nothing left over from the last run)
+                    visited[start_row] <= 16'd1 << start_col;
                     dist[start_row][start_col] <= 8'd0;
                     bfs_state   <= BFS_DEQUEUE;
                 end

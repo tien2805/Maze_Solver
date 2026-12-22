@@ -4,7 +4,7 @@ A maze solver in Verilog. You draw a maze with three buttons, the hardware finds
 
 **[Try the browser simulator](https://maze-solver-steel.vercel.app)**. It is a JavaScript version of the same state machine, so no FPGA is needed.
 
-![Browser simulator showing the shortest path through a 12 by 12 maze](docs/simulator.jpg)
+![Drawing a 12 by 12 maze in the browser simulator and solving it](docs/simulator.gif)
 
 **Status:** the testbench passes in Icarus Verilog, and the design has run on a Xiaomeige ACG525 board (Gowin GW5A-25A). There are no photos of the board run.
 
@@ -22,6 +22,29 @@ A maze solver in Verilog. You draw a maze with three buttons, the hardware finds
 | `SW0` | `A` | Decrease the value, or mark the cell as open |
 | `SW1` | `D` | Increase the value, or mark the cell as a wall |
 | `SW2` | `Enter` | Confirm and continue |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    btn([SW0, SW1, SW2]) --> db["button_debounce (x3)"]
+    db --> fsm[fsm_controller]
+    db --> vs[value_selector]
+    db --> ed[maze_editor]
+    vs -- value --> fsm
+    fsm -- enable --> ed
+    ed -- cells --> mem[(maze_memory)]
+    fsm -- start --> bfs[lee_pathfinder]
+    mem --> bfs
+    bfs -- distances --> rec[path_reconstructor]
+    fsm -- start --> rec
+    mem --> vga[vga_controller]
+    rec -- path --> vga
+    fsm -- state --> vga
+    vga --> out([VGA out])
+```
+
+The "done" signals that return from the editor, the search and the path module to `fsm_controller` are left out. `hdmi_out` is not connected in `top_module.v` (see [Limitations](#limitations)).
 
 ## Modules
 
